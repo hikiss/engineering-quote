@@ -245,6 +245,7 @@ export class QuoteStore {
       projectName: String(quoteInput.projectName || "").trim(),
       items: (quoteInput.items || []).map((item) => ({
         name: String(item.name || "").trim(),
+        note: String(item.note || "").trim(),
         unit: String(item.unit || "式").trim() || "式",
         price: Number(item.price) || 0,
         qty: Number(item.qty) || 0

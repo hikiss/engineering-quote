@@ -123,7 +123,7 @@ function createBlankQuote(profile) {
     taxMode: profile.defaultTaxMode || "exclusive",
     clientName: "",
     projectName: "",
-    items: [{ name: "", unit: "式", price: 0, qty: 1 }],
+    items: [{ name: "", note: "", unit: "式", price: 0, qty: 1 }],
     bankCode: profile.bankCode || "",
     bankAccount: profile.bankAccount || "",
     paymentTerms: profile.paymentTerms || "",
@@ -180,8 +180,8 @@ function loadQuoteIntoEditor(quote, { existing = false } = {}) {
   currentQuote = {
     ...quote,
     items: (quote.items || []).length
-      ? quote.items.map((it) => ({ ...it }))
-      : [{ name: "", unit: "式", price: 0, qty: 1 }]
+      ? quote.items.map((it) => ({ note: "", ...it }))
+      : [{ name: "", note: "", unit: "式", price: 0, qty: 1 }]
   };
   isEditingExisting = existing;
 
@@ -255,6 +255,15 @@ function renderItemsEditor() {
               <span>複價</span>
               <div class="item-amount-display" id="itemAmount-${idx}">${formatCurrency(amount)}</div>
             </div>
+          </div>
+          <div class="item-note-wrap">
+            <textarea
+              class="item-note-input"
+              rows="1"
+              data-field="note"
+              data-idx="${idx}"
+              placeholder="備註說明（選填，例如：施作位置、使用材料或工法說明）"
+            >${escapeHtml(item.note || "")}</textarea>
           </div>
         </div>
       `;
@@ -485,7 +494,7 @@ function bindEvents() {
 
     if (btn.classList.contains("remove-item")) {
       if (currentQuote.items.length === 1) {
-        currentQuote.items[0] = { name: "", unit: "式", price: 0, qty: 1 };
+        currentQuote.items[0] = { name: "", note: "", unit: "式", price: 0, qty: 1 };
       } else {
         currentQuote.items.splice(idx, 1);
       }
@@ -509,7 +518,7 @@ function bindEvents() {
   });
 
   el.addItemBtn.addEventListener("click", () => {
-    currentQuote.items.push({ name: "", unit: "式", price: 0, qty: 1 });
+    currentQuote.items.push({ name: "", note: "", unit: "式", price: 0, qty: 1 });
     renderItemsEditor();
     renderPreviewAndTotals();
     const lastInput = el.itemsContainer.querySelector(

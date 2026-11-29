@@ -115,9 +115,16 @@ function renderSimpleTemplate(quote, profile) {
   const rowsHtml = (quote.items || [])
     .map((item) => {
       const amount = Math.round((Number(item.price) || 0) * (Number(item.qty) || 0));
+      const noteHtml =
+        item.note && item.note.trim()
+          ? `<div class="quote-item-note">${escapeHtml(item.note.trim())}</div>`
+          : "";
       return `
         <tr>
-          <td>${escapeHtml(item.name || "—")}</td>
+          <td>
+            <div class="quote-item-title">${escapeHtml(item.name || "—")}</div>
+            ${noteHtml}
+          </td>
           <td class="num">${formatCurrency(item.price)}</td>
           <td class="center">${formatNumber(item.qty)}</td>
           <td class="num">${formatCurrency(amount)}</td>
@@ -208,10 +215,17 @@ function renderFormalTemplate(quote, profile) {
   const rowsHtml = (quote.items || [])
     .map((item, idx) => {
       const amount = Math.round((Number(item.price) || 0) * (Number(item.qty) || 0));
+      const noteHtml =
+        item.note && item.note.trim()
+          ? `<div class="quote-item-note">${escapeHtml(item.note.trim())}</div>`
+          : "";
       return `
         <tr>
           <td class="center">${idx + 1}</td>
-          <td>${escapeHtml(item.name || "—")}</td>
+          <td>
+            <div class="quote-item-title">${escapeHtml(item.name || "—")}</div>
+            ${noteHtml}
+          </td>
           <td class="center">${escapeHtml(item.unit || "式")}</td>
           <td class="center">${formatNumber(item.qty)}</td>
           <td class="num">${formatCurrency(item.price)}</td>

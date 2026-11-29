@@ -593,6 +593,40 @@ textarea {
   white-space: nowrap;
 }
 
+.item-note-wrap {
+  margin-top: 8px;
+}
+
+.item-note-input {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  min-height: 38px;
+  background: #ffffff;
+  font-size: 13.5px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.item-note-input:focus {
+  outline: none;
+  border-color: var(--brand-navy);
+  box-shadow: 0 0 0 3px rgba(27, 54, 93, 0.12);
+}
+
+.quote-item-title {
+  font-weight: 500;
+}
+
+.quote-item-note {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #64748b;
+  white-space: pre-line;
+}
+
 .inline-totals {
   margin-top: 14px;
   padding: 12px 14px;
