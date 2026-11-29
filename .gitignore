@@ -1,0 +1,10 @@
+# 本地參考圖片與內部需求規格（避免上傳公開倉庫）
+Photo/
+rdq/
+
+# 環境與暫存檔
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>工程報價單產生器系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- PDF 與高解析圖片匯出套件（純前端零後端） -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部導覽列 -->
+    <header class="topbar no-print">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">報</div>
+          <div class="brand-text">
+            <h1>工程報價單系統</h1>
+            <span id="syncStatusBadge" class="sync-badge sync-local">本機體驗模式</span>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="主功能切換">
+          <button type="button" class="nav-tab active" data-view="editor">開立報價單</button>
+          <button type="button" class="nav-tab" data-view="history">
+            歷史紀錄 <span id="historyCountBadge" class="count-pill">0</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="settings">公司設定</button>
+        </nav>
+
+        <div class="auth-controls">
+          <button type="button" id="setupGuideBtn" class="btn btn-ghost btn-sm hidden">Firebase 啟用教學</button>
+          <div id="userChip" class="user-chip hidden">
+            <img id="userAvatar" class="user-avatar" alt="" />
+            <span id="userName" class="user-name"></span>
+          </div>
+          <button type="button" id="authBtn" class="btn btn-primary btn-sm">Google 登入同步</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 尚未設定 Firebase 時的輕量提示條 -->
+    <div id="demoBanner" class="demo-banner no-print hidden">
+      <div class="demo-banner-inner">
+        <span>目前為<strong>本機體驗模式</strong>（資料暫存於此瀏覽器）。填入 <code>firebase-config.js</code> 後即可啟用 Google 登入與跨裝置雲端同步。</span>
+        <button type="button" id="openGuideInlineBtn" class="btn btn-link btn-sm">查看 5 分鐘設定步驟</button>
+      </div>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="main-content">
+      <!-- 視圖一：開立／編輯報價單 -->
+      <section id="view-editor" class="view-section active">
+        <!-- 手機版：填寫 / 預覽切換 -->
+        <div class="mobile-mode-bar no-print">
+          <button type="button" class="mode-pill active" data-mobile-pane="form">填寫內容</button>
+          <button type="button" class="mode-pill" data-mobile-pane="preview">即時預覽與下載</button>
+        </div>
+
+        <div class="editor-grid">
+          <!-- 左側：編輯表單 -->
+          <div id="editorFormPane" class="editor-form-pane no-print">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="editorHeading">新增報價單</h2>
+                  <p id="editorSubheading" class="muted-text">填寫完成後可即時預覽並匯出無浮水印 PDF／圖片</p>
+                </div>
+                <button type="button" id="newQuoteBtn" class="btn btn-secondary btn-sm">＋ 開新空白單</button>
+              </div>
+
+              <!-- 模板與計稅設定 -->
+              <div class="form-section">
+                <div class="section-label">版面模板與計稅方式</div>
+                <div class="form-row two-col">
+                  <div class="field">
+                    <label for="templateSelect">報價單模板</label>
+                    <select id="templateSelect">
+                      <option value="simple">樣張簡潔版（ESTIMATE）</option>
+                      <option value="formal">台灣工程正式版（工程報價單）</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="taxModeSelect">計稅方式</label>
+                    <select id="taxModeSelect">
+                      <option value="exclusive">外加 5% 營業稅（同參考樣張）</option>
+                      <option value="inclusive">金額已含 5% 營業稅</option>
+                      <option value="exempt">未稅／免稅（0%）</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 基本資訊 -->
+              <div class="form-section">
+                <div class="section-label">客戶與單號資訊</div>
+                <div class="form-row two-col">
+                  <div class="field">
+                    <label for="quoteNumberInput">報價單編號</label>
+                    <input type="text" id="quoteNumberInput" placeholder="例如 49" />
+                  </div>
+                  <div class="field">
+                    <label for="issueDateInput">開立日期</label>
+                    <input type="date" id="issueDateInput" />
+                  </div>
+                </div>
+                <div class="form-row two-col">
+                  <div class="field">
+                    <label for="clientNameInput">客戶名稱（賬單記到）</label>
+                    <input type="text" id="clientNameInput" placeholder="例如 客家文化局 / 王先生" />
+                  </div>
+                  <div class="field">
+                    <label for="projectNameInput">工程案名／地點 <span class="opt-tag">選填</span></label>
+                    <input type="text" id="projectNameInput" placeholder="例如 展廳牆面修繕工程" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 報價明細 -->
+              <div class="form-section">
+                <div class="section-header-inline">
+                  <div class="section-label">工程項目明細</div>
+                  <button type="button" id="addItemBtn" class="btn btn-secondary btn-sm">＋ 新增工項</button>
+                </div>
+
+                <div id="itemsContainer" class="items-list"></div>
+
+                <datalist id="unitSuggestions">
+                  <option value="式"></option>
+                  <option value="坪"></option>
+                  <option value="才"></option>
+                  <option value="組"></option>
+                  <option value="台"></option>
+                  <option value="米"></option>
+                  <option value="樘"></option>
+                  <option value="個"></option>
+                  <option value="處"></option>
+                  <option value="趟"></option>
+                </datalist>
+
+                <!-- 即時小計摘要條 -->
+                <div class="inline-totals">
+                  <div class="inline-total-row">
+                    <span>小計</span>
+                    <strong id="formSubtotal">NT$0</strong>
+                  </div>
+                  <div class="inline-total-row">
+                    <span id="formTaxLabel">營業稅 (5%)</span>
+                    <strong id="formTax">NT$0</strong>
+                  </div>
+                  <div class="inline-total-row grand">
+                    <span>報價總計</span>
+                    <strong id="formTotal">NT$0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 匯款與條款 -->
+              <div class="form-section">
+                <div class="section-header-inline">
+                  <div class="section-label">匯款資訊與付款條款</div>
+                  <button type="button" id="applyCompanyDefaultsBtn" class="btn btn-link btn-sm">套用公司預設</button>
+                </div>
+                <div class="form-row two-col">
+                  <div class="field">
+                    <label for="bankCodeInput">銀行代碼</label>
+                    <input type="text" id="bankCodeInput" placeholder="例如 822" />
+                  </div>
+                  <div class="field">
+                    <label for="bankAccountInput">匯款帳號</label>
+                    <input type="text" id="bankAccountInput" placeholder="輸入匯款帳號" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="paymentTermsInput">付款與施工條款（每行一條）</label>
+                  <textarea id="paymentTermsInput" rows="4" placeholder="如需施作訂金三成&#10;進場施作訂金三成&#10;完工前訂金三成&#10;驗收完畢一成"></textarea>
+                </div>
+                <div class="field">
+                  <label for="agreementTextInput">客戶簽署聲明</label>
+                  <input type="text" id="agreementTextInput" value="簽署本文件，即表示客戶同意本文件中所敘述的服務和條件。" />
+                </div>
+              </div>
+
+              <!-- 表單底部動作列 -->
+              <div class="form-actions">
+                <button type="button" id="saveQuoteBtn" class="btn btn-primary btn-lg">儲存報價單</button>
+                <button type="button" id="duplicateCurrentBtn" class="btn btn-secondary btn-lg hidden">複製為新單</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：即時預覽與下載 -->
+          <div id="editorPreviewPane" class="editor-preview-pane">
+            <div class="preview-toolbar no-print">
+              <div class="template-switch-group" role="group" aria-label="快速切換模板">
+                <button type="button" class="tpl-btn active" data-tpl="simple">樣張簡潔版</button>
+                <button type="button" class="tpl-btn" data-tpl="formal">台灣工程正式版</button>
+              </div>
+              <div class="export-actions">
+                <button type="button" id="exportPdfBtn" class="btn btn-primary btn-sm">下載 A4 PDF</button>
+                <button type="button" id="exportPngBtn" class="btn btn-secondary btn-sm">下載 PNG</button>
+                <button type="button" id="exportJpgBtn" class="btn btn-secondary btn-sm">下載 JPG</button>
+                <button type="button" id="printBtn" class="btn btn-ghost btn-sm">列印</button>
+              </div>
+            </div>
+
+            <div class="preview-stage-wrapper">
+              <div id="previewScaleContainer" class="preview-scale-container">
+                <div id="quotePreviewPaper" class="a4-paper"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 視圖二：歷史報價單列表 -->
+      <section id="view-history" class="view-section no-print">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>歷史報價單紀錄</h2>
+              <p class="muted-text">點選即可檢視編輯，或一鍵複製舊單快速修改為新報價單</p>
+            </div>
+            <button type="button" id="historyNewBtn" class="btn btn-primary btn-sm">＋ 新增報價單</button>
+          </div>
+
+          <div class="history-toolbar">
+            <input type="search" id="historySearchInput" class="search-input" placeholder="搜尋單號、客戶名稱或工程項目..." />
+          </div>
+
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- 視圖三：公司與系統設定 -->
+      <section id="view-settings" class="view-section no-print">
+        <div class="card settings-card">
+          <div class="card-header">
+            <div>
+              <h2>公司基本資料與預設值</h2>
+              <p class="muted-text">儲存後將同步至雲端（登入狀態下），新開報價單會自動帶入這些資訊</p>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="settingCompanyName">工程行／公司名稱</label>
+                <input type="text" id="settingCompanyName" placeholder="例如 範例工程行" />
+              </div>
+              <div class="field">
+                <label for="settingTaxId">統一編號</label>
+                <input type="text" id="settingTaxId" placeholder="8 碼統編" maxlength="12" />
+              </div>
+            </div>
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="settingPhone">聯絡電話</label>
+                <input type="tel" id="settingPhone" placeholder="例如 0912-345-678" />
+              </div>
+              <div class="field">
+                <label for="settingNextNumber">下一個報價單起始編號</label>
+                <input type="number" id="settingNextNumber" min="1" step="1" placeholder="例如 49" />
+              </div>
+            </div>
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="settingBankCode">預設銀行代碼</label>
+                <input type="text" id="settingBankCode" placeholder="例如 822" />
+              </div>
+              <div class="field">
+                <label for="settingBankAccount">預設匯款帳號</label>
+                <input type="text" id="settingBankAccount" placeholder="輸入匯款帳號" />
+              </div>
+            </div>
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="settingDefaultTemplate">預設報價單模板</label>
+                <select id="settingDefaultTemplate">
+                  <option value="simple">樣張簡潔版（ESTIMATE）</option>
+                  <option value="formal">台灣工程正式版（工程報價單）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="settingDefaultTaxMode">預設計稅方式</label>
+                <select id="settingDefaultTaxMode">
+                  <option value="exclusive">外加 5% 營業稅</option>
+                  <option value="inclusive">金額已含 5% 營業稅</option>
+                  <option value="exempt">未稅／免稅（0%）</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="settingPaymentTerms">預設付款與施工條款</label>
+              <textarea id="settingPaymentTerms" rows="4" placeholder="如需施作訂金三成&#10;進場施作訂金三成&#10;完工前訂金三成&#10;驗收完畢一成"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" id="saveSettingsBtn" class="btn btn-primary btn-lg">儲存公司設定</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 專供高解析 PDF / 圖片匯出的固定 A4 寬度（794px）離屏舞台，確保手機匯出也零跑版 -->
+  <div id="exportStage" class="export-stage" aria-hidden="true"></div>
+
+  <!-- Firebase 5 分鐘設定說明彈窗 -->
+  <div id="setupModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="setupModalTitle">Firebase 雲端同步 5 分鐘設定步驟</h3>
+        <button type="button" id="closeSetupModalBtn" class="btn btn-ghost btn-sm" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <ol class="guide-steps">
+          <li>前往 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> 建立免費專案。</li>
+          <li>點選<strong>「新增應用程式 → 網頁 (&lt;/&gt;)」</strong>，將產生的 <code>firebaseConfig</code> 貼入本專案的 <code>firebase-config.js</code>。</li>
+          <li>左側開啟 <strong>Authentication → Sign-in method</strong>，啟用 <strong>Google</strong> 登入，並在「設定 → 授權網域」加入你的部署網址（如 <code>你的帳號.github.io</code>）。</li>
+          <li>左側建立 <strong>Firestore Database</strong>，切到「規則（Rules）」頁籤，貼上專案內 <code>firestore.rules</code> 的內容並發布。</li>
+          <li>重新整理本頁並點右上角<strong>「Google 登入同步」</strong>，即可在手機與電腦間即時同步報價單與自動跳號！</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="closeSetupModalFooterBtn" class="btn btn-primary">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
