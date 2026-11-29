@@ -575,8 +575,14 @@ function bindEvents() {
     btn.disabled = true;
     btn.textContent = "產生中...";
     try {
-      const filename = await fn();
-      showToast(`已下載 ${filename}`);
+      const result = await fn();
+      if (result?.method === "shared") {
+        showToast("已開啟分享選單（可直接傳 LINE 或儲存影像）");
+      } else if (result?.method === "cancelled") {
+        showToast("已取消分享");
+      } else {
+        showToast(`已下載 ${result?.filename || ""}`);
+      }
     } catch (err) {
       console.error(err);
       showToast(err.message || `${label}匯出失敗`);
