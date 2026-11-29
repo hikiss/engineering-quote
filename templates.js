@@ -132,7 +132,7 @@ function renderSimpleTemplate(quote, profile) {
   return `
     <div class="tpl-simple">
       <div class="simple-top">
-        <h1 class="simple-doc-title">ESTIMATE</h1>
+        <h1 class="simple-doc-title"><strong>SHARPBUILD</strong></h1>
         <div class="simple-top-right">${escapeHtml(companyFull)}</div>
       </div>
 
@@ -148,7 +148,7 @@ function renderSimpleTemplate(quote, profile) {
           ${quote.projectName ? `<div class="meta-project">${escapeHtml(quote.projectName)}</div>` : ""}
         </div>
         <div class="meta-right-grid">
-          <div class="meta-right-label">ESTIMATE 編號</div>
+          <div class="meta-right-label">報價單編號</div>
           <div class="meta-right-val">${escapeHtml(quote.quoteNumber || "—")}</div>
           <div class="meta-right-label">已開立</div>
           <div class="meta-right-val">${escapeHtml(formatDateSlashDMY(quote.issueDate))}</div>
@@ -234,7 +234,7 @@ function renderFormalTemplate(quote, profile) {
     <div class="tpl-formal">
       <div class="formal-header">
         <div>
-          <div class="formal-title-eyebrow">Engineering Quotation</div>
+          <div class="formal-title-eyebrow"><strong>SHARPBUILD</strong> · Engineering Quotation</div>
           <h1 class="formal-title">工程報價單</h1>
         </div>
         <div class="formal-company">
